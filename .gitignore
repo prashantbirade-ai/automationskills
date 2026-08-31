@@ -1,0 +1,4 @@
+*.skill
+all-claude-skills/
+all-claude-skills.zip
+.DS_Store

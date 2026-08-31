@@ -1,0 +1,12 @@
+# LOCATORS.md
+
+Single source of truth for every selector appium-qa-loop knows about in this project. Do not hand-edit `selectors.generated.ts` — it is derived from this file by `scripts/sync-selectors.js`. Edit this file (or let discovery/heal edit it), then regenerate.
+
+One row per element, **one selector cell per platform**. Android is filled now; iOS stays `—` until an iOS source/dump exists (execution needs macOS). Schema details: see `references/locators-schema.md`.
+
+| ID | Screen/Flow | Element | Type | Android Selector | iOS Selector | Source | Status | Last Verified | Fails | Notes |
+|----|-------------|---------|------|------------------|--------------|--------|--------|----------------|-------|-------|
+
+## Change History
+
+<!-- Append-only. Newest entries go at the bottom. Never edit or delete a past entry. -->

@@ -1,0 +1,36 @@
+// Custom WDIO reporter: writes one JSON file per runner into outputDir as
+// .qa-report-<cid>.json, with a stable shape scripts/parse-report.js understands.
+// Kept dependency-light on purpose: only extends @wdio/reporter.
+const Reporter = require('@wdio/reporter').default;
+const path = require('path');
+
+module.exports = class QaLoopJsonReporter extends Reporter {
+  constructor(options) {
+    super(Object.assign({ stdout: false }, options));
+    this.outputDir = options.outputDir || 'qa-loop-out';
+    this.results = { stats: { passed: 0, failed: 0, skipped: 0, duration: 0 }, failures: [] };
+    this._start = Date.now();
+  }
+
+  onTestPass() { this.results.stats.passed++; }
+  onTestSkip() { this.results.stats.skipped++; }
+
+  onTestFail(test) {
+    this.results.stats.failed++;
+    const errs = test.errors && test.errors.length ? test.errors : (test.error ? [test.error] : []);
+    const message = errs.map((e) => (e && (e.message || e.stack)) || '').join('\n');
+    this.results.failures.push({
+      title: test.title,
+      fullTitle: test.fullTitle || test.title,
+      file: (test.file || null),
+      error: (message || 'unknown failure').slice(0, 4000),
+    });
+  }
+
+  onRunnerEnd(runner) {
+    this.results.stats.duration = Date.now() - this._start;
+    const cid = (runner && runner.cid) ? String(runner.cid).replace(/[^a-z0-9._-]/gi, '_') : 'run';
+    const out = path.join(this.outputDir, `.qa-report-${cid}.json`);
+    require('fs').writeFileSync(out, JSON.stringify(this.results, null, 2));
+  }
+};

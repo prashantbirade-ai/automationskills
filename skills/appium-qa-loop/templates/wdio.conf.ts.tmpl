@@ -1,0 +1,81 @@
+// Generated once by appium-qa-loop's init (Step 1) — never overwritten, so hand-edits are safe.
+// App path / caps / device all live in qa-loop.config.json; this file reads that JSON at load
+// time, so changing --app never requires editing this file.
+import fs from 'fs';
+import path from 'path';
+import type { Options } from '@wdio/types';
+
+const configPath = path.join(__dirname, 'qa-loop.config.json');
+const qa = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+const reportDir = path.join(__dirname); // qa-loop-out
+const healDir = path.join(__dirname, '.heal');
+
+function slug(s: string): string {
+  return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80);
+}
+
+const androidCaps: Record<string, any> = {
+  platformName: 'Android',
+  'appium:automationName': qa.appium.automationName || 'UiAutomator2',
+  'appium:deviceName': qa.appium.deviceName || 'Android Emulator',
+  'appium:noReset': qa.appium.noReset ?? true,
+  'appium:autoGrantPermissions': qa.appium.autoGrantPermissions ?? true,
+};
+if (qa.appium.platformVersion) androidCaps['appium:platformVersion'] = qa.appium.platformVersion;
+if (qa.appium.appPath) androidCaps['appium:app'] = path.resolve(qa.appium.appPath);
+if (qa.appium.appPackage) androidCaps['appium:appPackage'] = qa.appium.appPackage;
+if (qa.appium.appActivity) androidCaps['appium:appActivity'] = qa.appium.appActivity;
+
+// iOS stub — inert unless qa.ios.enabled is flipped true (needs macOS + Xcode).
+const iosCaps: Record<string, any> = {
+  platformName: 'iOS',
+  'appium:automationName': qa.ios?.automationName || 'XCUITest',
+  'appium:deviceName': qa.ios?.deviceName || 'iPhone 15',
+};
+if (qa.ios?.platformVersion) iosCaps['appium:platformVersion'] = qa.ios.platformVersion;
+if (qa.ios?.appPath) iosCaps['appium:app'] = path.resolve(qa.ios.appPath);
+if (qa.ios?.bundleId) iosCaps['appium:bundleId'] = qa.ios.bundleId;
+
+const capabilities = qa.ios?.enabled ? [androidCaps, iosCaps] : [androidCaps];
+
+export const config: Options.Testrunner = {
+  runner: 'local',
+  autoCompileOpts: { autoCompile: true, tsNodeOpts: { transpileOnly: true } },
+  specs: [path.join(__dirname, 'specs', '**', '*.spec.ts')],
+  maxInstances: qa.execution?.maxInstances ?? 1,
+  capabilities,
+  logLevel: 'warn',
+  waitforTimeout: 15000,
+  connectionRetryTimeout: 120000,
+  connectionRetryCount: 2,
+  // Auto-starts a local Appium server for the run — no need to start it by hand.
+  services: ['appium'],
+  framework: 'mocha',
+  mochaOpts: { ui: 'bdd', timeout: 120000 },
+  reporters: [
+    'spec',
+    // Custom JSON reporter -> qa-loop-out/.qa-report-<cid>.json, read by scripts/parse-report.js.
+    [path.join(__dirname, 'qa-loop-json-reporter.js'), { outputDir: reportDir }],
+  ],
+
+  // On any test failure, capture the failure-screen element tree + screenshot + context.
+  // This static dump is what the heal loop reads to re-derive a broken locator.
+  afterTest: async function (test: any, _context: any, result: { passed: boolean }) {
+    if (result.passed) return;
+    try {
+      const dir = path.join(healDir, slug(test.title || test.fullName || 'unknown'));
+      fs.mkdirSync(dir, { recursive: true });
+      // @ts-ignore - driver is a WDIO global at runtime
+      fs.writeFileSync(path.join(dir, 'source.xml'), await driver.getPageSource());
+      try {
+        // @ts-ignore
+        const png = await driver.takeScreenshot();
+        fs.writeFileSync(path.join(dir, 'screenshot.png'), png, 'base64');
+      } catch { /* screenshot is best-effort */ }
+      try {
+        // @ts-ignore
+        fs.writeFileSync(path.join(dir, 'context.txt'), String(await driver.getContext()));
+      } catch { /* context is best-effort */ }
+    } catch { /* never let heal-capture fail the run */ }
+  },
+};

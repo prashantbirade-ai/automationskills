@@ -1,0 +1,8 @@
+// Unique-value helper for test-data isolation across runs / parallel devices.
+// Import in a spec ONLY when a step creates a value that must be unique
+// (a signup email, an order name). Never use it for values that must match a
+// fixed, pre-seeded record (login credentials stay literal).
+export const RUN_ID = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+export function uniqueId(prefix = ''): string {
+  return prefix ? `${prefix}-${RUN_ID}` : RUN_ID;
+}

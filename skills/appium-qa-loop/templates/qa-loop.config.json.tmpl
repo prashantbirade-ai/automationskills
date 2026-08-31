@@ -1,0 +1,33 @@
+{
+  "framework": "webdriverio-appium",
+  "platform": "android",
+  "maxHealAttempts": 3,
+  "maxHealsPerRun": 20,
+  "specsDir": "qa-loop-out/specs",
+  "healDir": "qa-loop-out/.heal",
+  "reportDir": "qa-loop-out",
+  "appium": {
+    "appPath": null,
+    "appPackage": null,
+    "appActivity": null,
+    "deviceName": "Android Emulator",
+    "platformVersion": null,
+    "automationName": "UiAutomator2",
+    "noReset": true,
+    "autoGrantPermissions": true
+  },
+  "ios": {
+    "enabled": false,
+    "appPath": null,
+    "bundleId": null,
+    "deviceName": "iPhone 15",
+    "platformVersion": null,
+    "automationName": "XCUITest"
+  },
+  "matrix": {
+    "devices": []
+  },
+  "execution": {
+    "maxInstances": 1
+  }
+}

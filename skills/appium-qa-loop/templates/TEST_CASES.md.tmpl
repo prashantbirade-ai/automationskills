@@ -1,0 +1,31 @@
+# TEST_CASES.md
+
+Human-readable test cases. Steps reference elements by locator ID (`{{loc:some-id}}`), never a raw selector — the selector lives in `LOCATORS.md` and can change without touching this file.
+
+`Tags` are optional, space-separated, `@`-prefixed tokens (e.g. `@smoke @regression`). They get carried into the generated spec's title so `/appium-qa-loop run --tag @smoke` (and CI) can run a subset without touching test logic.
+
+`Teardown` is optional — only when a case *creates* data (a signup, an order) that would pile up or collide across runs. Same `{{loc:...}}` step syntax as Steps.
+
+Gestures go in plain English in a Step ("scroll down until {{loc:pdp-add-to-cart}} is visible", "long-press {{loc:cart-item}}") — Step 4 turns them into the right helper (see `references/gestures.md`). Webview screens: say so ("on the checkout webview, tap {{loc:pay-now}}") so Step 4 wraps the action in a context switch.
+
+<!--
+## TC-001 — <Short title>
+Screen/Flow: <name>
+Source: <PRD section, "app-source scan of <screen>", etc.>
+Tags: <optional — e.g. @smoke @regression>
+
+Preconditions:
+- <precondition>
+
+Steps:
+1. Launch the app / navigate to <screen>
+2. Set {{loc:some-input-id}} to "<value>"
+3. Tap {{loc:some-button-id}}
+4. Scroll down until {{loc:some-element-id}} is visible
+
+Expected result:
+- <what should happen>
+
+Teardown: <optional — only if Steps created data that must be cleaned up>
+1. Tap {{loc:some-delete-button-id}}
+-->
